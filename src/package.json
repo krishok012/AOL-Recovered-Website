@@ -1,0 +1,14 @@
+{
+  "name": "aol-portal-turso",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@libsql/client": "^0.15.10",
+    "@vercel/blob": "^2.5.0",
+    "cookie": "^1.0.2"
+  },
+  "devDependencies": {
+    "vercel": "^46.0.0"
+  }
+}

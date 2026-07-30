@@ -1,0 +1,698 @@
+/**
+ * admin.js — Admin dashboard logic
+ * Art of Living Submission Portal
+ * Developed by A.N.M. Adib Hasan — LOOPLN
+ *
+ * Features:
+ *  - Firebase Auth login / logout
+ *  - Real-time Firestore listener for submissions
+ *  - Live search (name, studentId, department)
+ *  - View details modal
+ *  - Download Excel (SheetJS)
+ *  - Stop / Resume submissions
+ *  - Delete all (with password confirmation)
+ *  - Toast notifications
+ */
+
+'use strict';
+
+/* ── DOM References ── */
+const loginView         = document.getElementById('loginView');
+const dashboardView     = document.getElementById('dashboardView');
+const loginForm         = document.getElementById('loginForm');
+const loginBtn          = document.getElementById('loginBtn');
+const loginError        = document.getElementById('loginError');
+const loginErrorText    = document.getElementById('loginErrorText');
+const logoutBtn         = document.getElementById('logoutBtn');
+const adminEmailDisplay = document.getElementById('adminEmailDisplay');
+
+const skeletonList      = document.getElementById('skeletonList');
+const submissionsList   = document.getElementById('submissionsList');
+const emptyState        = document.getElementById('emptyState');
+const emptyTitle        = document.getElementById('emptyTitle');
+const emptySub          = document.getElementById('emptySub');
+
+const searchInput       = document.getElementById('searchInput');
+const searchCount       = document.getElementById('searchCount');
+
+const statTotal         = document.getElementById('statTotal');
+const statToday         = document.getElementById('statToday');
+const statusPill        = document.getElementById('statusPill');
+const toggleBtnText     = document.getElementById('toggleBtnText');
+
+const detailModal       = document.getElementById('detailModal');
+const modalBody         = document.getElementById('modalBody');
+const modalActions      = document.getElementById('modalActions');
+const modalClose        = document.getElementById('modalClose');
+
+const deleteModal       = document.getElementById('deleteModal');
+const confirmPassword   = document.getElementById('confirmPassword');
+const confirmPasswordErr= document.getElementById('confirmPassword-error');
+const deleteConfirmBtn  = document.getElementById('deleteConfirmBtn');
+const deleteCancelBtn   = document.getElementById('deleteCancelBtn');
+
+const toast             = document.getElementById('toast');
+const toastText         = document.getElementById('toastText');
+const toastIcon         = document.getElementById('toastIcon');
+
+/* ── State ── */
+let allSubmissions      = [];
+let portalOpen          = true;
+let unsubscribe         = null;
+
+/* ── ─── Auth State ─── ── */
+auth.onAuthStateChanged(user => {
+  if (user) {
+    showDashboard(user);
+  } else {
+    showLogin();
+  }
+});
+
+/* ── Login ── */
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  loginError.classList.remove('visible');
+
+  const email    = document.getElementById('adminEmail').value.trim();
+  const password = document.getElementById('adminPassword').value;
+
+  if (!email || !password) {
+    loginErrorText.textContent = 'Please enter both email and password.';
+    loginError.classList.add('visible');
+    return;
+  }
+
+  loginBtn.disabled = true;
+  loginBtn.classList.add('loading');
+
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+    // onAuthStateChanged will handle the rest
+  } catch (err) {
+    loginBtn.disabled = false;
+    loginBtn.classList.remove('loading');
+    loginErrorText.textContent = mapAuthError(err.code);
+    loginError.classList.add('visible');
+  }
+});
+
+function mapAuthError(code) {
+  const map = {
+    'auth/user-not-found':   'No admin account found with this email.',
+    'auth/wrong-password':   'Incorrect password.',
+    'auth/invalid-email':    'Invalid email address.',
+    'auth/too-many-requests':'Too many attempts. Try again later.',
+    'auth/invalid-credential': 'Incorrect email or password.'
+  };
+  return map[code] || 'Login failed. Please try again.';
+}
+
+/* ── Logout ── */
+logoutBtn.addEventListener('click', async () => {
+  if (unsubscribe) unsubscribe();
+  await auth.signOut();
+});
+
+/* ── Show / Hide Views ── */
+function showDashboard(user) {
+  loginView.style.display    = 'none';
+  dashboardView.style.display = 'block';
+  adminEmailDisplay.textContent = user.email;
+  loadPortalSettings();
+  startSubmissionsListener();
+}
+
+function showLogin() {
+  dashboardView.style.display = 'none';
+  loginView.style.display    = 'flex';
+  loginBtn.disabled          = false;
+  loginBtn.classList.remove('loading');
+}
+
+/* ── Portal Settings ── */
+async function loadPortalSettings() {
+  try {
+    const doc = await db.collection('settings').doc('portal').get();
+    if (doc.exists) {
+      portalOpen = doc.data().submissionsOpen !== false;
+    } else {
+      // Create default settings document
+      await db.collection('settings').doc('portal').set({ submissionsOpen: true });
+      portalOpen = true;
+    }
+    updatePortalStatusUI();
+  } catch (e) {
+    console.warn('Could not load settings:', e);
+  }
+}
+
+function updatePortalStatusUI() {
+  if (portalOpen) {
+    statusPill.className   = 'status-pill status-open';
+    statusPill.innerHTML   = '<span class="status-dot"></span> Open';
+    toggleBtnText.textContent = 'Stop Submissions';
+    document.getElementById('btnToggleSubmissions').className = 'btn-control btn-control-warning';
+  } else {
+    statusPill.className   = 'status-pill status-closed';
+    statusPill.innerHTML   = '<span class="status-dot"></span> Closed';
+    toggleBtnText.textContent = 'Resume Submissions';
+    document.getElementById('btnToggleSubmissions').className = 'btn-control btn-control-success';
+  }
+}
+
+/* ── Toggle Submissions ── */
+document.getElementById('btnToggleSubmissions').addEventListener('click', async () => {
+  const newState = !portalOpen;
+  try {
+    await db.collection('settings').doc('portal').set({ submissionsOpen: newState });
+    portalOpen = newState;
+    updatePortalStatusUI();
+    showToast(newState ? 'Submissions resumed.' : 'Submissions stopped.', newState ? 'success' : 'default');
+  } catch (e) {
+    showToast('Failed to update portal status.', 'error');
+  }
+});
+
+/* ── Real-time Submissions Listener ── */
+function startSubmissionsListener() {
+  skeletonList.style.display     = 'flex';
+  submissionsList.style.display  = 'none';
+  emptyState.style.display       = 'none';
+
+  unsubscribe = db.collection('submissions')
+    .orderBy('submissionTimestamp', 'desc')
+    .onSnapshot(snapshot => {
+      allSubmissions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      updateStats();
+      renderSubmissions(allSubmissions);
+    }, err => {
+      console.error('Listener error:', err);
+      showToast('Failed to load submissions.', 'error');
+    });
+}
+
+/* ── Update Stats ── */
+function updateStats() {
+  statTotal.textContent = allSubmissions.length;
+
+  const today     = new Date();
+  const todayStr  = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
+  const todayCount = allSubmissions.filter(s => {
+    if (!s.submissionTimestamp) return false;
+    const d = s.submissionTimestamp.toDate();
+    return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === todayStr;
+  }).length;
+  statToday.textContent = todayCount;
+}
+
+/* ── Render Submissions ── */
+function renderSubmissions(submissions) {
+  skeletonList.style.display = 'none';
+  submissionsList.style.display = 'flex';
+
+  if (submissions.length === 0) {
+    submissionsList.style.display = 'none';
+    emptyState.style.display      = 'block';
+    const q = searchInput.value.trim();
+    if (q) {
+      emptyTitle.textContent = 'No results found';
+      emptySub.textContent   = `No submissions match "${q}".`;
+    } else {
+      emptyTitle.textContent = 'No submissions yet';
+      emptySub.textContent   = 'Student submissions will appear here once they are received.';
+    }
+    searchCount.textContent = '';
+    return;
+  }
+
+  emptyState.style.display = 'none';
+  searchCount.textContent = `${submissions.length} result${submissions.length !== 1 ? 's' : ''}`;
+  submissionsList.innerHTML = '';
+
+  submissions.forEach(sub => {
+    const card = createCard(sub);
+    submissionsList.appendChild(card);
+  });
+}
+
+/* ── Create Submission Card ── */
+function createCard(sub) {
+  const initials = (sub.name || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+  const time     = sub.submissionTimestamp ? formatTime(sub.submissionTimestamp.toDate()) : '—';
+
+  const card = document.createElement('div');
+  card.className = 'sub-card animate-fade';
+  card.innerHTML = `
+    <div class="sub-card-avatar" aria-hidden="true">${initials}</div>
+    <div class="sub-card-info">
+      <div class="sub-card-name">${escHtml(sub.name || '—')}</div>
+      <div class="sub-card-meta">
+        <span class="sub-card-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          ${escHtml(sub.studentId || '—')}
+        </span>
+        <span class="sub-card-badge">${escHtml(sub.department || '—')}</span>
+        <span class="sub-card-time">${time}</span>
+      </div>
+    </div>
+    <div class="sub-card-action">
+      <button class="btn-view" type="button" data-id="${sub.id}" aria-label="View details for ${escHtml(sub.name || '')}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        View
+      </button>
+    </div>
+  `;
+
+  card.querySelector('.btn-view').addEventListener('click', () => openDetailModal(sub));
+  return card;
+}
+
+/* ── Detail Modal ── */
+function openDetailModal(sub) {
+  const time = sub.submissionTimestamp ? sub.submissionTimestamp.toDate().toLocaleString() : '—';
+
+  modalBody.innerHTML = `
+    <div class="detail-row">
+      <span class="detail-label">Full Name</span>
+      <span class="detail-value">${escHtml(sub.name || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Student ID</span>
+      <span class="detail-value">${escHtml(sub.studentId || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Registration Number</span>
+      <span class="detail-value">${escHtml(sub.registrationNumber || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Department</span>
+      <span class="detail-value">${escHtml(sub.department || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Batch</span>
+      <span class="detail-value">${escHtml(sub.batch || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Work Title</span>
+      <span class="detail-value">${escHtml(sub.workTitle || '—')}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Submission Time</span>
+      <span class="detail-value">${escHtml(time)}</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Submitted Link</span>
+      <span class="detail-value">
+        ${sub.linkSubmission
+          ? `<a class="detail-link" href="${escHtml(sub.linkSubmission)}" target="_blank" rel="noopener noreferrer">
+               ${escHtml(sub.linkSubmission)}
+               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+             </a>`
+          : '<span style="color:var(--text-muted)">Not provided</span>'}
+      </span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Uploaded File</span>
+      <span class="detail-value">
+        ${sub.fileUrl
+          ? `<a class="detail-link" href="${escHtml(sub.fileUrl)}" target="_blank" rel="noopener noreferrer">
+               ${escHtml(sub.fileName || 'Download File')}
+               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+             </a>`
+          : '<span style="color:var(--text-muted)">No file uploaded</span>'}
+      </span>
+    </div>
+  `;
+
+  modalActions.innerHTML = sub.fileUrl
+    ? `<a class="btn btn-primary btn-sm" href="${escHtml(sub.fileUrl)}" target="_blank" rel="noopener noreferrer" download>
+         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+         Download File
+       </a>`
+    : '';
+
+  detailModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetailModal() {
+  detailModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+modalClose.addEventListener('click', closeDetailModal);
+detailModal.addEventListener('click', (e) => {
+  if (e.target === detailModal) closeDetailModal();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (detailModal.classList.contains('open')) closeDetailModal();
+    if (deleteModal.classList.contains('open'))  closeDeleteModal();
+  }
+});
+
+/* ── Search ── */
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  if (!q) {
+    renderSubmissions(allSubmissions);
+    return;
+  }
+  const filtered = allSubmissions.filter(s =>
+    (s.name       || '').toLowerCase().includes(q) ||
+    (s.studentId  || '').toLowerCase().includes(q) ||
+    (s.department || '').toLowerCase().includes(q)
+  );
+  renderSubmissions(filtered);
+});
+
+/* ── Download Excel ── */
+document.getElementById('btnDownloadExcel').addEventListener('click', () => {
+  if (allSubmissions.length === 0) {
+    showToast('No submissions to export.', 'default');
+    return;
+  }
+
+  const rows = allSubmissions.map(s => ({
+    'Full Name':            s.name              || '',
+    'Student ID':           s.studentId         || '',
+    'Registration Number':  s.registrationNumber|| '',
+    'Department':           s.department        || '',
+    'Batch':                s.batch             || '',
+    'Work Title':           s.workTitle         || '',
+    'Link Submission':      s.linkSubmission     || '',
+    'File URL':             s.fileUrl           || '',
+    'File Name':            s.fileName          || '',
+    'Submission Time':      s.submissionTimestamp
+                              ? s.submissionTimestamp.toDate().toLocaleString()
+                              : ''
+  }));
+
+  const ws  = XLSX.utils.json_to_sheet(rows);
+  const wb  = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Submissions');
+
+  // Column widths
+  ws['!cols'] = [
+    { wch: 25 },{ wch: 15 },{ wch: 22 },{ wch: 20 },
+    { wch: 14 },{ wch: 35 },{ wch: 40 },{ wch: 50 },
+    { wch: 30 },{ wch: 22 }
+  ];
+
+  XLSX.writeFile(wb, `AOL_Submissions_${formatExcelDate()}.xlsx`);
+  showToast('Excel file downloaded.', 'success');
+});
+
+function formatExcelDate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+/* ── Delete All ── */
+document.getElementById('btnDeleteAll').addEventListener('click', () => {
+  confirmPassword.value = '';
+  confirmPasswordErr.classList.remove('visible');
+  deleteModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => confirmPassword.focus(), 100);
+});
+
+function closeDeleteModal() {
+  deleteModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+deleteCancelBtn.addEventListener('click', closeDeleteModal);
+deleteModal.addEventListener('click', (e) => {
+  if (e.target === deleteModal) closeDeleteModal();
+});
+
+deleteConfirmBtn.addEventListener('click', async () => {
+  const password = confirmPassword.value;
+  if (!password) {
+    confirmPasswordErr.classList.add('visible');
+    return;
+  }
+
+  deleteConfirmBtn.disabled  = true;
+  deleteConfirmBtn.textContent = 'Deleting...';
+
+  try {
+    // Re-authenticate to verify password
+    const user       = auth.currentUser;
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, password);
+    await user.reauthenticateWithCredential(credential);
+
+    // Delete all Firestore documents in batches
+    const snapshot = await db.collection('submissions').get();
+    const batchSize = 500;
+    const docs      = snapshot.docs;
+
+    for (let i = 0; i < docs.length; i += batchSize) {
+      const batch = db.batch();
+      docs.slice(i, i + batchSize).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+
+    closeDeleteModal();
+    showToast('All submissions deleted.', 'success');
+
+  } catch (err) {
+    if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+      confirmPasswordErr.classList.add('visible');
+    } else {
+      showToast('Deletion failed. Try again.', 'error');
+      console.error(err);
+    }
+  } finally {
+    deleteConfirmBtn.disabled    = false;
+    deleteConfirmBtn.textContent = 'Delete Everything';
+  }
+});
+
+/* ── Toast ── */
+let toastTimeout;
+function showToast(message, type = 'default') {
+  clearTimeout(toastTimeout);
+  toastText.textContent = message;
+  toast.className       = 'toast';
+  if (type === 'success') toast.classList.add('toast-success');
+  if (type === 'error')   toast.classList.add('toast-error');
+
+  // Swap icon
+  if (type === 'error') {
+    toastIcon.innerHTML = '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>';
+  } else {
+    toastIcon.innerHTML = '<path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>';
+  }
+
+  requestAnimationFrame(() => {
+    toast.classList.add('visible');
+  });
+
+  toastTimeout = setTimeout(() => {
+    toast.classList.remove('visible');
+  }, 3500);
+}
+
+/* ── Utilities ── */
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatTime(date) {
+  if (!(date instanceof Date)) return '—';
+  const now   = new Date();
+  const diff  = now - date;
+  const mins  = Math.floor(diff / 60000);
+  const hours = Math.floor(diff / 3600000);
+  const days  = Math.floor(diff / 86400000);
+  if (mins < 1)    return 'Just now';
+  if (mins < 60)   return `${mins}m ago`;
+  if (hours < 24)  return `${hours}h ago`;
+  if (days < 7)    return `${days}d ago`;
+  return date.toLocaleDateString();
+}
+
+
+
+
+
+
+
+//////////////////////////////////////
+/* =========================================================
+   FRONTEND ONLY ADMIN PREVIEW MODE
+   Paste this block at the VERY BOTTOM of js/admin.js
+
+   কাজ শেষ হলে live site-এ দেওয়ার আগে এই block delete করবেন
+   অথবা FRONTEND_PREVIEW_MODE = false করে দিবেন.
+========================================================= */
+
+(function () {
+  const FRONTEND_PREVIEW_MODE = true;
+
+  if (!FRONTEND_PREVIEW_MODE) return;
+
+  const previewUser = {
+    email: 'frontend-preview@local.dev'
+  };
+
+  function previewTimestamp(daysAgo = 0, hoursAgo = 0) {
+    return {
+      toDate() {
+        const d = new Date();
+        d.setDate(d.getDate() - daysAgo);
+        d.setHours(d.getHours() - hoursAgo);
+        return d;
+      }
+    };
+  }
+
+  const previewSubmissions = [
+    {
+      id: 'preview-1',
+      name: 'Nusrat Jahan',
+      studentId: 'AOL-2026-001',
+      registrationNumber: 'REG-1001',
+      department: 'CSE',
+      batch: '56',
+      workTitle: 'Art of Living Project Submission',
+      linkSubmission: 'https://example.com/submission-1',
+      fileUrl: 'https://example.com/demo-file.pdf',
+      fileName: 'demo-file.pdf',
+      submissionTimestamp: previewTimestamp(0, 1)
+    },
+    {
+      id: 'preview-2',
+      name: 'Tanvir Ahmed',
+      studentId: 'AOL-2026-002',
+      registrationNumber: 'REG-1002',
+      department: 'BBA',
+      batch: '55',
+      workTitle: 'Mindfulness Practice Report',
+      linkSubmission: '',
+      fileUrl: '',
+      fileName: '',
+      submissionTimestamp: previewTimestamp(0, 4)
+    },
+    {
+      id: 'preview-3',
+      name: 'Sadia Islam',
+      studentId: 'AOL-2026-003',
+      registrationNumber: 'REG-1003',
+      department: 'English',
+      batch: '54',
+      workTitle: 'Breathing Exercise Reflection',
+      linkSubmission: 'https://example.com/submission-3',
+      fileUrl: 'https://example.com/report.pdf',
+      fileName: 'report.pdf',
+      submissionTimestamp: previewTimestamp(2, 0)
+    }
+  ];
+
+  function openFrontendPreviewDashboard() {
+    if (typeof unsubscribe === 'function') {
+      try {
+        unsubscribe();
+      } catch (e) {}
+      unsubscribe = null;
+    }
+
+    portalOpen = true;
+    allSubmissions = previewSubmissions;
+
+    loginView.style.display = 'none';
+    dashboardView.style.display = 'block';
+
+    adminEmailDisplay.textContent = previewUser.email;
+
+    skeletonList.style.display = 'none';
+    submissionsList.style.display = 'flex';
+    emptyState.style.display = 'none';
+
+    updatePortalStatusUI();
+    updateStats();
+    renderSubmissions(allSubmissions);
+  }
+
+  showLogin = function () {
+    openFrontendPreviewDashboard();
+  };
+
+  showDashboard = function () {
+    openFrontendPreviewDashboard();
+  };
+
+  loadPortalSettings = async function () {
+    portalOpen = true;
+    updatePortalStatusUI();
+  };
+
+  startSubmissionsListener = function () {
+    openFrontendPreviewDashboard();
+  };
+
+  loginForm.addEventListener(
+    'submit',
+    function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openFrontendPreviewDashboard();
+    },
+    true
+  );
+
+  logoutBtn.addEventListener(
+    'click',
+    function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showToast('Frontend preview mode: logout disabled.', 'default');
+      openFrontendPreviewDashboard();
+    },
+    true
+  );
+
+  document.getElementById('btnToggleSubmissions').addEventListener(
+    'click',
+    function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      portalOpen = !portalOpen;
+      updatePortalStatusUI();
+
+      showToast(
+        portalOpen ? 'Submissions resumed. Preview mode.' : 'Submissions stopped. Preview mode.',
+        portalOpen ? 'success' : 'default'
+      );
+    },
+    true
+  );
+
+  deleteConfirmBtn.addEventListener(
+    'click',
+    function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      allSubmissions = [];
+      updateStats();
+      renderSubmissions(allSubmissions);
+
+      closeDeleteModal();
+      showToast('Demo submissions cleared.', 'success');
+    },
+    true
+  );
+
+  setTimeout(openFrontendPreviewDashboard, 50);
+})();

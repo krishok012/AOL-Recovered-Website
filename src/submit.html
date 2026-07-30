@@ -1,0 +1,346 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Submit your Art of Living course work securely." />
+  <title>Submit Work Art of Living Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/submit.css" />
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="nav" id="mainNav" role="navigation" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo" aria-label="Art of Living Portal Home">
+        <img src="assets/logo/logo.svg" alt="AOL Portal Logo" height="36" />
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn-nav btn-nav-ghost">Home</a>
+        <a href="submit.html" class="btn-nav btn-nav-primary">Submit Work</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="submit-page" id="submitPage">
+    <div class="submit-wrap">
+
+      <!-- Page Header -->
+      <header class="submit-header animate-fade-up delay-1">
+        <div class="submit-tag">
+          <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+          Course Work Submission
+        </div>
+        <h1 class="submit-title">Submit Your Work</h1>
+        <p class="submit-subtitle">Fill in the form below carefully. All fields marked with an asterisk are required.</p>
+      </header>
+
+      <!-- Closed Banner -->
+      <div class="closed-banner animate-fade-up delay-2" id="closedBanner" style="display:none;" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <div>
+          <div class="closed-banner-text">Submissions are currently closed.</div>
+          <div class="closed-banner-sub">The administrator has temporarily paused new submissions. Please check back later.</div>
+        </div>
+      </div>
+
+      <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+           STEP 1: Submission Type Selection
+           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+      <div class="submit-card animate-fade-up delay-2" id="typeSelectionCard">
+        <div class="type-selection-header">
+          <p class="form-section-label" style="border:none; padding:0; margin-bottom:8px;">How are you submitting?</p>
+          <p style="font-size:14px; color:var(--text-muted); margin-bottom:28px;">Select your submission type to continue.</p>
+        </div>
+        <div class="type-options" role="group" aria-label="Submission type selection">
+          <button class="type-option-btn" id="btnIndividual" type="button" aria-label="Individual project submission">
+            <div class="type-option-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div class="type-option-text">
+              <span class="type-option-title">Individual</span>
+              <span class="type-option-desc">Submitting on your own</span>
+            </div>
+            <div class="type-option-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </button>
+
+          <button class="type-option-btn" id="btnGroup" type="button" aria-label="Group project submission">
+            <div class="type-option-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                <path d="M16 3.13a4 4 0 010 7.75"/>
+              </svg>
+            </div>
+            <div class="type-option-text">
+              <span class="type-option-title">Group Project</span>
+              <span class="type-option-desc">2 to 4 members</span>
+            </div>
+            <div class="type-option-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+           STEP 2: The Actual Form Card
+           â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• -->
+      <div class="submit-card animate-fade-up delay-2" id="formCard" style="display:none;">
+
+        <!-- Back button -->
+        <button class="back-btn" id="backBtn" type="button" aria-label="Go back to submission type selection">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          Change type
+        </button>
+
+        <!-- Submission type badge -->
+        <div id="typeBadge" class="type-badge" aria-live="polite"></div>
+
+        <form id="submissionForm" novalidate aria-label="Course work submission form">
+
+          <!-- â”€â”€ INDIVIDUAL: single student info â”€â”€ -->
+          <div id="individualFields">
+            <div class="form-section-label">Student Information</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="fullName">Full Name <span class="req" aria-label="required">*</span></label>
+                <input type="text" id="fullName" name="fullName" class="form-input" placeholder="e.g. Md. Adib Hasan" autocomplete="name" aria-required="true" aria-describedby="fullName-error" />
+                <span class="form-error" id="fullName-error" role="alert">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Full name is required.
+                </span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="studentId">Student ID <span class="req" aria-label="required">*</span></label>
+                <input type="text" id="studentId" name="studentId" class="form-input" placeholder="e.g. 221345" aria-required="true" aria-describedby="studentId-error" />
+                <span class="form-error" id="studentId-error" role="alert">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Student ID is required.
+                </span>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="regNumber">Registration Number <span class="req" aria-label="required">*</span></label>
+                <input type="text" id="regNumber" name="regNumber" class="form-input" placeholder="e.g. REG-2022-1234" aria-required="true" aria-describedby="regNumber-error" />
+                <span class="form-error" id="regNumber-error" role="alert">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Registration number is required.
+                </span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="department">Department <span class="req" aria-label="required">*</span></label>
+                <select id="department" name="department" class="form-select" aria-required="true" aria-describedby="department-error">
+
+<option value="" disabled selected>Select department</option>
+<option value="Apparel Manufacturing">Apparel Manufacturing</option>
+<option value="Architecture and Interior Design Technology">Architecture and Interior Design Technology</option>
+<option value="Architecture Technology">Architecture Technology</option>
+<option value="Civil Technology">Civil Technology</option>
+<option value="Computer Science &amp; Technology">Computer Science &amp; Technology</option>
+<option value="Computer Technology">Computer Technology</option>
+<option value="Electrical Technology">Electrical Technology</option>
+<option value="Electronics Technology">Electronics Technology</option>
+<option value="Garments Design and Pattern Making">Garments Design and Pattern Making</option>
+<option value="Graphic Design Technology">Graphic Design Technology</option>
+<option value="Telecommunication Technology">Telecommunication Technology</option>
+<option value="Textile Engineering">Textile Engineering</option>
+<option value="Tourism and hospitality management">Tourism and hospitality management</option>
+
+                </select>
+                <span class="form-error" id="department-error" role="alert">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  Please select your department.
+                </span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="batch">Batch <span class="req" aria-label="required">*</span></label>
+              <input type="text" id="batch" name="batch" class="form-input" placeholder="e.g. Batch 47 / 2022" aria-required="true" aria-describedby="batch-error" />
+              <span class="form-error" id="batch-error" role="alert">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Batch is required.
+              </span>
+            </div>
+          </div>
+
+          <!-- â”€â”€ GROUP: dynamic member rows â”€â”€ -->
+          <div id="groupFields" style="display:none;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+              <div class="form-section-label" style="border:none; padding:0; margin:0;">Group Members</div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-member-ctrl" id="btnRemoveMember" aria-label="Remove last member">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Remove Member
+                </button>
+                <button type="button" class="btn-member-ctrl btn-member-add" id="btnAddMember" aria-label="Add another member">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Add Member
+                </button>
+              </div>
+            </div>
+            <div id="memberRows" aria-live="polite">
+              <!-- Member rows injected by JS -->
+            </div>
+            <p class="group-member-hint">Min 2, max 4 members. All member fields are required.</p>
+          </div>
+
+          <!-- â”€â”€ Work Details (shared) â”€â”€ -->
+          <div class="form-section-label" style="margin-top:12px;">Work Details</div>
+          <div class="form-group">
+            <label class="form-label" for="workTitle">Work Title <span class="req" aria-label="required">*</span></label>
+            <input type="text" id="workTitle" name="workTitle" class="form-input" placeholder="e.g. My Art of Living Reflection Journal" aria-required="true" aria-describedby="workTitle-error" />
+            <span class="form-error" id="workTitle-error" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Work title is required.
+            </span>
+          </div>
+
+          <!-- â”€â”€ File Upload (shared) â”€â”€ -->
+          <div class="form-section-label" style="margin-top:12px;">
+            Submission <span style="font-weight:400; text-transform:none; letter-spacing:0; font-size:12px; color:var(--text-muted);">(at least one required)</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fileUpload">Upload File</label>
+            <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Upload file area. Click or drag and drop a file here.">
+              <input type="file" id="fileUpload" name="fileUpload" accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.zip,.jpg,.jpeg,.png,.mp4" aria-describedby="fileUpload-error fileUpload-hint" />
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" width="44" height="44">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div class="upload-text"><strong>Click to upload</strong> or drag and drop</div>
+              <div class="upload-hint" id="fileUpload-hint">PDF, DOC, DOCX, PPT, PPTX, XLSX, ZIP, JPG, PNG, MP4 â€” Max 100MB</div>
+              <div class="upload-file-name" id="uploadFileName" aria-live="polite"></div>
+            </div>
+            <span class="form-error" id="fileUpload-error" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              <span id="fileUpload-error-text">Invalid file or size exceeds 100MB.</span>
+            </span>
+            <div class="upload-progress" id="uploadProgress" aria-live="polite">
+              <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <div class="progress-label" id="progressLabel">Uploading...</div>
+            </div>
+          </div>
+
+          <div class="or-divider" aria-hidden="true">or</div>
+
+          <div class="form-group">
+            <label class="form-label" for="linkSubmission">Submission Link</label>
+            <input type="url" id="linkSubmission" name="linkSubmission" class="form-input" placeholder="https://drive.google.com/..." aria-describedby="linkSubmission-error" />
+            <span class="form-error" id="linkSubmission-error" role="alert">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Please enter a valid URL (starting with http:// or https://).
+            </span>
+          </div>
+
+          <!-- Global error -->
+          <div class="form-error" id="globalError" role="alert" style="margin-bottom:8px; font-size:14px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="globalErrorText">Please provide at least a file upload or a link.</span>
+          </div>
+
+          <div class="submit-actions">
+            <button type="submit" class="btn-submit" id="submitBtn" aria-live="polite">
+              <div class="spinner" aria-hidden="true"></div>
+              <span class="btn-text">Submit Work</span>
+            </button>
+          </div>
+
+        </form>
+
+        <!-- Success State -->
+        <div class="success-screen" id="successScreen" role="status" aria-live="polite">
+          <div class="success-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h2 class="success-title">Submission Successful</h2>
+          <p class="success-sub">Your work has been submitted and recorded securely.</p>
+          <p class="success-sub" style="font-size:14px;">You may edit your submission for the next 10 minutes.</p>
+          <div class="timer-block" id="timerBlock" aria-live="polite" aria-atomic="true">
+            <div>
+              <div class="timer-clock" id="timerDisplay" aria-label="Time remaining to edit">10:00</div>
+            </div>
+            <div class="timer-label">Time remaining<br />to edit</div>
+          </div>
+          <div class="timer-expired" id="timerExpired" role="alert">
+            Editing period has expired. Your submission is final.
+          </div>
+          <div class="success-actions">
+            <button class="btn btn-primary" id="editBtn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Edit Submission
+            </button>
+            <a href="index.html" class="btn btn-ghost">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+              </svg>
+              Back to Home
+            </a>
+          </div>
+        </div>
+
+      </div><!-- /.submit-card #formCard -->
+
+    </div><!-- /.submit-wrap -->
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <div class="footer-inner">
+      <p class="footer-credit">
+        &copy; <span id="footerYear"></span> Art of Living Submission Portal
+        <span class="footer-divider">|</span>
+        Powered by <a href="https://loopln.netlify.app" target="_blank" rel="noopener noreferrer">LOOPLN</a>
+        <span class="footer-divider">|</span>
+        Designed by <a href="https://loopln.netlify.app" target="_blank" rel="noopener noreferrer">A.N.M. Adib Hasan</a>
+      </p>
+
+      <div class="co-dev-block">
+  <h3 class="co-dev-name">Murad Ahmed</h3>
+
+  <a class="co-dev-facebook" href="https://www.facebook.com/share/1EhWCSUAoE/" target="_blank" rel="noopener noreferrer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M22 12.06C22 6.48 17.52 2 11.94 2S2 6.48 2 12.06c0 5.02 3.67 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.5 1.49-3.88 3.77-3.88 1.09 0 2.23.2 2.23.2v2.45h-1.25c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.91h-2.34V22c4.77-.76 8.44-4.92 8.44-9.94z"/>
+    </svg>
+    Contact 
+  </a>
+</div>
+
+    </div>
+  </footer>
+   <script src="js/main.js"></script>
+  <script src="js/submit.js"></script>
+</body>
+</html>

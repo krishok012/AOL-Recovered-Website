@@ -1,0 +1,611 @@
+/**
+ * submit.js — Submission form logic
+ * Art of Living Submission Portal
+ * Developed by A.N.M. Adib Hasan — LOOPLN
+ *
+ * Supports: Individual & Group (2–4 members) submissions
+ */
+
+'use strict';
+
+/* ── DOM References ── */
+const typeSelectionCard = document.getElementById('typeSelectionCard');
+const formCard          = document.getElementById('formCard');
+const form              = document.getElementById('submissionForm');
+const submitBtn         = document.getElementById('submitBtn');
+const successScreen     = document.getElementById('successScreen');
+const closedBanner      = document.getElementById('closedBanner');
+const timerDisplay      = document.getElementById('timerDisplay');
+const timerBlock        = document.getElementById('timerBlock');
+const timerExpired      = document.getElementById('timerExpired');
+const editBtn           = document.getElementById('editBtn');
+const backBtn           = document.getElementById('backBtn');
+const typeBadge         = document.getElementById('typeBadge');
+const individualFields  = document.getElementById('individualFields');
+const groupFields       = document.getElementById('groupFields');
+const memberRows        = document.getElementById('memberRows');
+const uploadZone        = document.getElementById('uploadZone');
+const fileInput         = document.getElementById('fileUpload');
+const uploadFileName    = document.getElementById('uploadFileName');
+const uploadProgress    = document.getElementById('uploadProgress');
+const progressFill      = document.getElementById('progressFill');
+const progressLabel     = document.getElementById('progressLabel');
+const globalError       = document.getElementById('globalError');
+const globalErrorText   = document.getElementById('globalErrorText');
+const btnAddMember      = document.getElementById('btnAddMember');
+const btnRemoveMember   = document.getElementById('btnRemoveMember');
+
+/* ── Constants ── */
+const EDIT_WINDOW_MS   = 10 * 60 * 1000;
+const MAX_FILE_SIZE_MB = 100;
+const MAX_MEMBERS      = 4;
+const MIN_MEMBERS      = 2;
+
+const ALLOWED_TYPES = [
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/zip','application/x-zip-compressed',
+  'image/jpeg','image/png','video/mp4'
+];
+const ALLOWED_EXTENSIONS = ['.pdf','.doc','.docx','.ppt','.pptx','.xlsx','.zip','.jpg','.jpeg','.png','.mp4'];
+
+const DEPT_OPTIONS = `
+  <option value="" disabled selected>Select department</option>
+  <option value="CST">CST — Computer Science &amp; Technology</option>
+  <option value="EET">EET — Electrical Engineering Technology</option>
+  <option value="Civil">Civil Engineering Technology</option>
+  <option value="Textile">Textile Engineering Technology</option>
+  <option value="RAC">RAC — Refrigeration &amp; Air Conditioning</option>
+  <option value="Architecture">Architecture</option>
+  <option value="Other">Other</option>
+`;
+
+/* ── State ── */
+let submissionType      = null; // 'individual' | 'group'
+let currentFile         = null;
+let currentSubmissionId = null;
+let editMode            = false;
+let countdownInterval   = null;
+let memberCount         = 2;    // start with 2 members for group
+
+/* ── Init ── */
+(async function init() {
+  document.getElementById('footerYear').textContent = new Date().getFullYear();
+
+  try {
+    const settingsDoc = await db.collection('settings').doc('portal').get();
+    if (settingsDoc.exists && settingsDoc.data().submissionsOpen === false) {
+      closedBanner.style.display = 'flex';
+    }
+  } catch (e) {
+    console.warn('Could not fetch portal settings:', e);
+  }
+
+  restoreEditSession();
+})();
+
+/* ── Type Selection ── */
+document.getElementById('btnIndividual').addEventListener('click', () => selectType('individual'));
+document.getElementById('btnGroup').addEventListener('click',      () => selectType('group'));
+
+function selectType(type) {
+  submissionType = type;
+
+  if (type === 'individual') {
+    individualFields.style.display = '';
+    groupFields.style.display      = 'none';
+    typeBadge.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Individual Submission`;
+  } else {
+    individualFields.style.display = 'none';
+    groupFields.style.display      = '';
+    typeBadge.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Group Submission`;
+    memberCount = MIN_MEMBERS;
+    renderMemberRows();
+  }
+
+  // Slide transition
+  typeSelectionCard.style.display = 'none';
+  formCard.style.display = '';
+  formCard.classList.add('animate-fade-up');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ── Back Button ── */
+backBtn.addEventListener('click', () => {
+  formCard.style.display          = 'none';
+  typeSelectionCard.style.display = '';
+  form.style.display              = '';
+  successScreen.classList.remove('visible');
+  resetForm();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ── Member Row Rendering ── */
+function renderMemberRows() {
+  memberRows.innerHTML = '';
+  for (let i = 0; i < memberCount; i++) {
+    memberRows.appendChild(createMemberRow(i));
+  }
+  updateMemberControls();
+}
+
+function createMemberRow(index) {
+  const num = index + 1;
+  const div = document.createElement('div');
+  div.className = 'member-row';
+  div.setAttribute('aria-label', `Member ${num}`);
+  div.innerHTML = `
+    <div class="member-row-header">
+      <span class="member-row-label">Member ${num}</span>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="m_name_${index}">Full Name <span class="req" aria-label="required">*</span></label>
+        <input type="text" id="m_name_${index}" class="form-input member-field" data-member="${index}" data-field="name" placeholder="e.g. Md. Adib Hasan" aria-required="true" />
+        <span class="form-error member-error" id="m_name_${index}-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Name is required.
+        </span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="m_id_${index}">Student ID <span class="req" aria-label="required">*</span></label>
+        <input type="text" id="m_id_${index}" class="form-input member-field" data-member="${index}" data-field="studentId" placeholder="e.g. 221345" aria-required="true" />
+        <span class="form-error member-error" id="m_id_${index}-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Student ID is required.
+        </span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="m_reg_${index}">Registration Number <span class="req" aria-label="required">*</span></label>
+        <input type="text" id="m_reg_${index}" class="form-input member-field" data-member="${index}" data-field="registrationNumber" placeholder="e.g. REG-2022-1234" aria-required="true" />
+        <span class="form-error member-error" id="m_reg_${index}-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Registration number is required.
+        </span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="m_dept_${index}">Department <span class="req" aria-label="required">*</span></label>
+        <select id="m_dept_${index}" class="form-select member-field" data-member="${index}" data-field="department" aria-required="true">
+          ${DEPT_OPTIONS}
+        </select>
+        <span class="form-error member-error" id="m_dept_${index}-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Department is required.
+        </span>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="m_batch_${index}">Batch <span class="req" aria-label="required">*</span></label>
+        <input type="text" id="m_batch_${index}" class="form-input member-field" data-member="${index}" data-field="batch" placeholder="e.g. Batch 47 / 2022" aria-required="true" />
+        <span class="form-error member-error" id="m_batch_${index}-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Batch is required.
+        </span>
+      </div>
+      <div class="form-group"></div>
+    </div>
+  `;
+  return div;
+}
+
+function updateMemberControls() {
+  btnAddMember.disabled    = memberCount >= MAX_MEMBERS;
+  btnRemoveMember.disabled = memberCount <= MIN_MEMBERS;
+  btnAddMember.style.opacity    = memberCount >= MAX_MEMBERS ? '0.4' : '1';
+  btnRemoveMember.style.opacity = memberCount <= MIN_MEMBERS ? '0.4' : '1';
+}
+
+btnAddMember.addEventListener('click', () => {
+  if (memberCount >= MAX_MEMBERS) return;
+  memberCount++;
+  renderMemberRows();
+});
+
+btnRemoveMember.addEventListener('click', () => {
+  if (memberCount <= MIN_MEMBERS) return;
+  memberCount--;
+  renderMemberRows();
+});
+
+/* ── File Upload Zone ── */
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+uploadZone.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  const ext    = '.' + file.name.split('.').pop().toLowerCase();
+  const sizeOk = file.size <= MAX_FILE_SIZE_MB * 1024 * 1024;
+  const typeOk = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXTENSIONS.includes(ext);
+
+  if (!typeOk) {
+    setFieldError('fileUpload', 'File type not allowed. Accepted: PDF, DOC, DOCX, PPT, PPTX, XLSX, ZIP, JPG, PNG, MP4.');
+    currentFile = null;
+    uploadZone.classList.remove('has-file');
+    return;
+  }
+  if (!sizeOk) {
+    setFieldError('fileUpload', `File exceeds 100MB limit (${(file.size/1024/1024).toFixed(1)}MB selected).`);
+    currentFile = null;
+    uploadZone.classList.remove('has-file');
+    return;
+  }
+  clearFieldError('fileUpload');
+  currentFile = file;
+  uploadZone.classList.add('has-file');
+  uploadFileName.textContent = file.name;
+}
+
+/* ── Validation Helpers ── */
+function setFieldError(fieldId, message) {
+  const input   = document.getElementById(fieldId);
+  const errorEl = document.getElementById(fieldId + '-error');
+  if (input) input.classList.add('error');
+  if (errorEl) {
+    if (fieldId === 'fileUpload') document.getElementById('fileUpload-error-text').textContent = message;
+    errorEl.classList.add('visible');
+  }
+}
+
+function clearFieldError(fieldId) {
+  const input   = document.getElementById(fieldId);
+  const errorEl = document.getElementById(fieldId + '-error');
+  if (input) { input.classList.remove('error'); input.classList.remove('success'); }
+  if (errorEl) errorEl.classList.remove('visible');
+}
+
+function setFieldSuccess(fieldId) {
+  const input = document.getElementById(fieldId);
+  if (input) { input.classList.remove('error'); input.classList.add('success'); }
+}
+
+function showGlobalError(msg) { globalErrorText.textContent = msg; globalError.classList.add('visible'); }
+function hideGlobalError()    { globalError.classList.remove('visible'); }
+
+/* ── Live validation — individual fields ── */
+['fullName','studentId','regNumber','batch','workTitle'].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('blur',  () => el.value.trim() ? (clearFieldError(id), setFieldSuccess(id)) : setFieldError(id, ''));
+  el.addEventListener('input', () => { if (el.value.trim()) clearFieldError(id); });
+});
+document.getElementById('department').addEventListener('change', () => clearFieldError('department'));
+document.getElementById('linkSubmission').addEventListener('input', () => clearFieldError('linkSubmission'));
+
+/* ── Form Submission ── */
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  hideGlobalError();
+
+  const isValid = submissionType === 'group' ? validateGroupForm() : validateIndividualForm();
+  if (!isValid) return;
+
+  setLoading(true);
+
+  try {
+    let fileUrl  = null;
+    let fileName = null;
+    const storageId = submissionType === 'group'
+      ? (document.getElementById('m_id_0').value.trim() || 'group')
+      : document.getElementById('studentId').value.trim();
+
+    if (currentFile) {
+      const result = await uploadFile(currentFile, storageId);
+      fileUrl  = result.url;
+      fileName = result.name;
+    }
+
+    const now           = firebase.firestore.Timestamp.now();
+    const editableUntil = new Date(Date.now() + EDIT_WINDOW_MS);
+    const link          = document.getElementById('linkSubmission').value.trim();
+
+    let payload;
+
+    if (submissionType === 'individual') {
+      payload = {
+        submissionType:      'individual',
+        name:                document.getElementById('fullName').value.trim(),
+        studentId:           document.getElementById('studentId').value.trim(),
+        registrationNumber:  document.getElementById('regNumber').value.trim(),
+        department:          document.getElementById('department').value,
+        batch:               document.getElementById('batch').value.trim(),
+        workTitle:           document.getElementById('workTitle').value.trim(),
+        fileUrl:             fileUrl || null,
+        fileName:            fileName || null,
+        linkSubmission:      link || null,
+        submissionTimestamp: now,
+        editableUntil:       firebase.firestore.Timestamp.fromDate(editableUntil)
+      };
+    } else {
+      const members = collectGroupMembers();
+      payload = {
+        submissionType:      'group',
+        name:                members.map(m => m.name).join(', '), // for admin card display
+        studentId:           members.map(m => m.studentId).join(', '),
+        members:             members,
+        workTitle:           document.getElementById('workTitle').value.trim(),
+        fileUrl:             fileUrl || null,
+        fileName:            fileName || null,
+        linkSubmission:      link || null,
+        submissionTimestamp: now,
+        editableUntil:       firebase.firestore.Timestamp.fromDate(editableUntil)
+      };
+    }
+
+    let docRef;
+    if (editMode && currentSubmissionId) {
+      await db.collection('submissions').doc(currentSubmissionId).update({ ...payload, lastEdited: now });
+      docRef = { id: currentSubmissionId };
+    } else {
+      docRef = await db.collection('submissions').add(payload);
+    }
+
+    currentSubmissionId = docRef.id;
+    saveSubmission(docRef.id, editableUntil.getTime());
+    setLoading(false);
+    showSuccessScreen(editableUntil.getTime());
+
+  } catch (err) {
+    console.error('Submission error:', err);
+    setLoading(false);
+    showGlobalError('Submission failed. Please check your connection and try again.');
+  }
+});
+
+/* ── Collect group member data ── */
+function collectGroupMembers() {
+  const members = [];
+  for (let i = 0; i < memberCount; i++) {
+    members.push({
+      name:               document.getElementById(`m_name_${i}`).value.trim(),
+      studentId:          document.getElementById(`m_id_${i}`).value.trim(),
+      registrationNumber: document.getElementById(`m_reg_${i}`).value.trim(),
+      department:         document.getElementById(`m_dept_${i}`).value,
+      batch:              document.getElementById(`m_batch_${i}`).value.trim()
+    });
+  }
+  return members;
+}
+
+/* ── Validate Individual ── */
+function validateIndividualForm() {
+  let valid = true;
+  hideGlobalError();
+
+  [
+    { id: 'fullName',   msg: 'Full name is required.' },
+    { id: 'studentId',  msg: 'Student ID is required.' },
+    { id: 'regNumber',  msg: 'Registration number is required.' },
+    { id: 'department', msg: 'Please select your department.' },
+    { id: 'batch',      msg: 'Batch is required.' },
+    { id: 'workTitle',  msg: 'Work title is required.' },
+  ].forEach(({ id, msg }) => {
+    const el = document.getElementById(id);
+    if (!el || !el.value.trim()) { setFieldError(id, msg); valid = false; }
+    else clearFieldError(id);
+  });
+
+  valid = validateSharedFields(valid);
+  return valid;
+}
+
+/* ── Validate Group ── */
+function validateGroupForm() {
+  let valid = true;
+  hideGlobalError();
+
+  for (let i = 0; i < memberCount; i++) {
+    [
+      { id: `m_name_${i}`,  msg: 'Name is required.' },
+      { id: `m_id_${i}`,    msg: 'Student ID is required.' },
+      { id: `m_reg_${i}`,   msg: 'Registration number is required.' },
+      { id: `m_dept_${i}`,  msg: 'Department is required.' },
+      { id: `m_batch_${i}`, msg: 'Batch is required.' },
+    ].forEach(({ id, msg }) => {
+      const el = document.getElementById(id);
+      if (!el || !el.value.trim()) {
+        el.classList.add('error');
+        const errEl = document.getElementById(id + '-error');
+        if (errEl) errEl.classList.add('visible');
+        valid = false;
+      }
+    });
+  }
+
+  const workTitle = document.getElementById('workTitle');
+  if (!workTitle.value.trim()) { setFieldError('workTitle', 'Work title is required.'); valid = false; }
+  else clearFieldError('workTitle');
+
+  valid = validateSharedFields(valid);
+  return valid;
+}
+
+/* ── Shared field validation (link + file) ── */
+function validateSharedFields(valid) {
+  const link = document.getElementById('linkSubmission').value.trim();
+  if (link) {
+    try {
+      const url = new URL(link);
+      if (!['http:','https:'].includes(url.protocol)) throw new Error();
+      clearFieldError('linkSubmission');
+    } catch {
+      setFieldError('linkSubmission', 'Enter a valid URL (starting with http:// or https://).');
+      valid = false;
+    }
+  }
+  if (!currentFile && !link) {
+    showGlobalError('Please provide at least a file upload or a submission link.');
+    valid = false;
+  }
+  return valid;
+}
+
+/* ── Upload File ── */
+async function uploadFile(file, storageId) {
+  return new Promise((resolve, reject) => {
+    const safeName   = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filePath   = `uploads/${storageId}/${Date.now()}_${safeName}`;
+    const uploadTask = storage.ref(filePath).put(file);
+
+    uploadProgress.classList.add('visible');
+    uploadTask.on('state_changed',
+      (snap) => {
+        const pct = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
+        progressFill.style.width = pct + '%';
+        progressFill.parentElement.setAttribute('aria-valuenow', pct);
+        progressLabel.textContent = `Uploading... ${pct}%`;
+      },
+      (err) => { uploadProgress.classList.remove('visible'); reject(err); },
+      async () => {
+        const url = await uploadTask.snapshot.ref.getDownloadURL();
+        uploadProgress.classList.remove('visible');
+        resolve({ url, name: file.name });
+      }
+    );
+  });
+}
+
+/* ── Loading State ── */
+function setLoading(loading) {
+  submitBtn.disabled = loading;
+  submitBtn.classList.toggle('loading', loading);
+}
+
+/* ── Show Success ── */
+function showSuccessScreen(editableUntilMs) {
+  form.style.display = 'none';
+  successScreen.classList.add('visible');
+  startCountdown(editableUntilMs);
+}
+
+/* ── Countdown ── */
+function startCountdown(editableUntilMs) {
+  clearInterval(countdownInterval);
+  function tick() {
+    const remaining = editableUntilMs - Date.now();
+    if (remaining <= 0) {
+      clearInterval(countdownInterval);
+      timerDisplay.textContent  = '00:00';
+      timerBlock.style.display  = 'none';
+      timerExpired.classList.add('visible');
+      editBtn.style.display     = 'none';
+      clearSubmission();
+      return;
+    }
+    const mins = Math.floor(remaining / 60000);
+    const secs = Math.floor((remaining % 60000) / 1000);
+    timerDisplay.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+  }
+  tick();
+  countdownInterval = setInterval(tick, 1000);
+}
+
+/* ── Edit Button ── */
+editBtn.addEventListener('click', () => {
+  const saved = getSavedSubmission();
+  if (!saved || Date.now() >= saved.editableUntil) {
+    timerExpired.classList.add('visible');
+    editBtn.style.display = 'none';
+    return;
+  }
+
+  (async () => {
+    try {
+      const doc = await db.collection('submissions').doc(currentSubmissionId).get();
+      if (!doc.exists) return;
+      const d = doc.data();
+
+      successScreen.classList.remove('visible');
+      form.style.display = '';
+      editMode = true;
+      submitBtn.querySelector('.btn-text').textContent = 'Save Changes';
+
+      if (d.submissionType === 'group') {
+        submissionType = 'group';
+        individualFields.style.display = 'none';
+        groupFields.style.display = '';
+        memberCount = d.members.length;
+        renderMemberRows();
+        d.members.forEach((m, i) => {
+          document.getElementById(`m_name_${i}`).value  = m.name || '';
+          document.getElementById(`m_id_${i}`).value    = m.studentId || '';
+          document.getElementById(`m_reg_${i}`).value   = m.registrationNumber || '';
+          document.getElementById(`m_dept_${i}`).value  = m.department || '';
+          document.getElementById(`m_batch_${i}`).value = m.batch || '';
+        });
+      } else {
+        submissionType = 'individual';
+        individualFields.style.display = '';
+        groupFields.style.display = 'none';
+        document.getElementById('fullName').value    = d.name || '';
+        document.getElementById('studentId').value   = d.studentId || '';
+        document.getElementById('regNumber').value   = d.registrationNumber || '';
+        document.getElementById('department').value  = d.department || '';
+        document.getElementById('batch').value       = d.batch || '';
+      }
+
+      document.getElementById('workTitle').value       = d.workTitle || '';
+      document.getElementById('linkSubmission').value  = d.linkSubmission || '';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      console.error('Could not load submission for edit:', err);
+    }
+  })();
+});
+
+/* ── localStorage helpers ── */
+function getSavedSubmission() {
+  try { return JSON.parse(localStorage.getItem('aol_submission')); } catch { return null; }
+}
+function saveSubmission(id, editableUntil) {
+  localStorage.setItem('aol_submission', JSON.stringify({ id, editableUntil }));
+}
+function clearSubmission() { localStorage.removeItem('aol_submission'); }
+
+function resetForm() {
+  form.reset();
+  currentFile    = null;
+  editMode       = false;
+  submissionType = null;
+  uploadZone.classList.remove('has-file');
+  uploadFileName.textContent = '';
+  hideGlobalError();
+  submitBtn.querySelector('.btn-text').textContent = 'Submit Work';
+}
+
+/* ── Restore edit session on page load ── */
+function restoreEditSession() {
+  const saved = getSavedSubmission();
+  if (!saved) return;
+  if (Date.now() < saved.editableUntil) {
+    currentSubmissionId = saved.id;
+    // Show success directly — type selection not needed for restored session
+    typeSelectionCard.style.display = 'none';
+    formCard.style.display = '';
+    form.style.display = 'none';
+    successScreen.classList.add('visible');
+    showSuccessScreen(saved.editableUntil);
+  }
+}

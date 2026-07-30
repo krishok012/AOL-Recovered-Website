@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none" aria-label="Art of Living Submission Portal">
+  <!-- Icon mark: stylised open book / upward arc -->
+  <g>
+    <path d="M4 40 Q14 12 28 10 Q42 12 52 40" stroke="#3447AA" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M28 10 L28 40" stroke="#3447AA" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="28" cy="8" r="3" fill="#3447AA"/>
+  </g>
+  <!-- AOL wordmark -->
+  <text x="62" y="30" font-family="'Georgia', 'Times New Roman', serif" font-size="22" font-weight="700" fill="#1a1a2e" letter-spacing="-0.5">AOL</text>
+  <!-- Subtitle -->
+  <text x="62" y="45" font-family="'Helvetica Neue', Arial, sans-serif" font-size="9.5" fill="#3447AA" letter-spacing="1.2" font-weight="500">ART OF LIVING PORTAL</text>
+</svg>

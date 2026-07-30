@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin — Art of Living Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+
+  <!-- ====== LOGIN VIEW ====== -->
+  <div class="login-page" id="loginView" aria-labelledby="login-title">
+    <div class="login-card animate-fade-up">
+      <div class="login-logo">
+        <img src="assets/logo/logo.svg" alt="AOL Portal Logo" height="44" />
+      </div>
+      <h1 class="login-title" id="login-title">Admin Access</h1>
+      <p class="login-sub">Restricted area. Authorised personnel only.</p>
+
+      <div class="login-error" id="loginError" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span id="loginErrorText">Incorrect credentials. Try again.</span>
+      </div>
+
+      <form class="login-form" id="loginForm" novalidate aria-label="Admin login form">
+        <div class="form-group">
+          <label class="form-label" for="adminEmail">Email</label>
+          <input
+            type="email"
+            id="adminEmail"
+            class="form-input"
+            placeholder="admin@example.com"
+            autocomplete="email"
+            aria-required="true"
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminPassword">Password</label>
+          <input
+            type="password"
+            id="adminPassword"
+            class="form-input"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            aria-required="true"
+          />
+        </div>
+        <button type="submit" class="btn-login" id="loginBtn" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <span class="btn-text">Sign In</span>
+        </button>
+      </form>
+
+      <p style="margin-top: 28px; font-size: 12px; color: var(--text-muted); text-align: center; line-height:1.5;">
+        Powered by <a href="https://loopln.netlify.app" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600;">LOOPLN</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ====== DASHBOARD VIEW ====== -->
+  <div class="admin-page" id="dashboardView" style="display:none;" aria-label="Admin dashboard">
+
+    <!-- Top Bar -->
+    <header class="admin-topbar" role="banner">
+      <div class="admin-topbar-logo">
+        <img src="assets/logo/logo.svg" alt="AOL Portal Logo" height="34" />
+      </div>
+      <div class="admin-topbar-divider" aria-hidden="true"></div>
+      <span class="admin-topbar-title">Admin Dashboard</span>
+      <span class="admin-topbar-badge">Restricted</span>
+      <div class="admin-topbar-right">
+        <span id="adminEmailDisplay" style="font-size:13px; color:var(--text-muted);"></span>
+        <button class="btn-logout" id="logoutBtn" type="button" aria-label="Sign out">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard-wrap">
+
+      <!-- Stats Row -->
+      <div class="stats-row" role="list" aria-label="Dashboard statistics">
+        <div class="stat-card" role="listitem">
+          <div class="stat-label">Total Submissions</div>
+          <div class="stat-value" id="statTotal">—</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card" role="listitem">
+          <div class="stat-label">Portal Status</div>
+          <div class="stat-value" id="statStatus" style="font-size:22px; margin-top:4px;">
+            <span class="status-pill status-open" id="statusPill">
+              <span class="status-dot"></span> Open
+            </span>
+          </div>
+          <div class="stat-sub">Submissions state</div>
+        </div>
+        <div class="stat-card" role="listitem">
+          <div class="stat-label">Today's Submissions</div>
+          <div class="stat-value" id="statToday">—</div>
+          <div class="stat-sub">Since midnight</div>
+        </div>
+      </div>
+
+      <!-- Admin Controls -->
+      <div class="admin-controls" role="group" aria-label="Admin controls">
+        <div class="admin-controls-title">Actions</div>
+
+        <button class="btn-control btn-control-primary" id="btnDownloadExcel" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download Excel
+        </button>
+
+        <button class="btn-control btn-control-warning" id="btnToggleSubmissions" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0110 0v4"/>
+          </svg>
+          <span id="toggleBtnText">Stop Submissions</span>
+        </button>
+
+        <button class="btn-control btn-control-danger" id="btnDeleteAll" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+            <path d="M10 11v6"/>
+            <path d="M14 11v6"/>
+            <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+          </svg>
+          Delete All
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="search-bar-wrap" role="search">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            class="search-input"
+            id="searchInput"
+            placeholder="Search by name, student ID, or department..."
+            aria-label="Search submissions"
+          />
+        </div>
+        <div class="search-results-count" id="searchCount" aria-live="polite"></div>
+      </div>
+
+      <!-- Submissions List -->
+      <section class="submissions-section" aria-labelledby="submissions-heading">
+        <div class="submissions-header">
+          <h2 class="submissions-title" id="submissions-heading">Submissions</h2>
+        </div>
+
+        <!-- Skeleton loading state -->
+        <div class="submissions-list" id="skeletonList" aria-hidden="true">
+          <div class="skeleton-card">
+            <div class="skeleton" style="width:46px;height:46px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="skeleton" style="height:16px;width:200px;margin-bottom:8px;"></div>
+              <div class="skeleton" style="height:12px;width:140px;"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton" style="width:46px;height:46px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="skeleton" style="height:16px;width:180px;margin-bottom:8px;"></div>
+              <div class="skeleton" style="height:12px;width:120px;"></div>
+            </div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton" style="width:46px;height:46px;border-radius:50%;flex-shrink:0;"></div>
+            <div style="flex:1;">
+              <div class="skeleton" style="height:16px;width:220px;margin-bottom:8px;"></div>
+              <div class="skeleton" style="height:12px;width:160px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actual submissions list -->
+        <div class="submissions-list" id="submissionsList" aria-live="polite" style="display:none;"></div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState" style="display:none;" role="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+          <div class="empty-state-title" id="emptyTitle">No submissions yet</div>
+          <div class="empty-state-sub" id="emptySub">Student submissions will appear here once they are received.</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ====== DETAIL MODAL ====== -->
+  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">Submission Details</h2>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody">
+        <!-- Populated by JS -->
+      </div>
+      <div class="modal-actions" id="modalActions">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== DELETE CONFIRM MODAL ====== -->
+  <div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal confirm-modal">
+      <div class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+          <path d="M10 11v6"/><path d="M14 11v6"/>
+          <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+        </svg>
+      </div>
+      <h2 class="confirm-title" id="delete-modal-title">Delete All Submissions</h2>
+      <p class="confirm-desc">
+        This action is permanent and cannot be undone. All student submission records and uploaded files will be deleted.
+        Enter your admin password to confirm.
+      </p>
+
+      <div class="form-group">
+        <label class="form-label" for="confirmPassword">Admin Password</label>
+        <input
+          type="password"
+          id="confirmPassword"
+          class="form-input"
+          placeholder="Re-enter your password"
+          aria-required="true"
+          aria-describedby="confirmPassword-error"
+        />
+        <span class="form-error" id="confirmPassword-error" role="alert" style="margin-top:6px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Incorrect password.
+        </span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-sm" id="deleteCancelBtn" type="button">Cancel</button>
+        <button class="btn btn-sm" id="deleteConfirmBtn" type="button" style="background:var(--error);color:#fff;box-shadow:none;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+          </svg>
+          Delete Everything
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg id="toastIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+    </svg>
+    <span id="toastText"></span>
+  </div>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

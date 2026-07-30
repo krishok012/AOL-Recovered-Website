@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 40" fill="none" aria-label="LOOPLN">
+  <!-- Infinity-inspired loop icon -->
+  <path d="M6 20 C6 13 12 9 18 13 C22 16 24 20 28 20 C32 20 34 16 38 13 C44 9 50 13 50 20 C50 27 44 31 38 27 C34 24 32 20 28 20 C24 20 22 24 18 27 C12 31 6 27 6 20Z" stroke="#D42B2B" stroke-width="2.5" fill="none"/>
+  <!-- Wordmark -->
+  <text x="60" y="26" font-family="'Georgia', serif" font-size="16" font-weight="700" fill="#1A1512" letter-spacing="1">LOOPLN</text>
+</svg>
